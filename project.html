@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project detail</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="crumbs"><a href="index.html">&larr; Submission Pipeline</a></nav>
+
+<div id="content">Loading&hellip;</div>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id");
+  const p = id ? findProject(id) : null;
+  const el = document.getElementById("content");
+
+  if (!p) {
+    el.innerHTML = "<p>No project found for that link. Go back to the <a href=\"index.html\">index</a>.</p>";
+    return;
+  }
+
+  document.title = p.title;
+
+  const date = parseDeadline(p.next_deadline);
+  const daysHtml = date
+    ? `<div class="due-date" style="font-size:1.1rem;font-weight:700;">${escapeHtml(p.next_deadline_label)} &middot; ${formatDue(daysUntil(date))}</div>`
+    : `<div class="no-date">No date set &mdash; ${escapeHtml(p.next_deadline_label || "unconfirmed")}</div>`;
+
+  const fieldRows = [
+    ["Venue", p.venue],
+    ["Publisher", p.publisher],
+    ["Editor / contact", p.editor],
+    ["Word count", p.word_count],
+    ["Topic", p.topic],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`)
+    .join("");
+
+  const chainHtml = p.conditional_chain && p.conditional_chain.length
+    ? `
+    <div class="speculative-box">
+      <h3>If this project moves forward</h3>
+      <p class="disclaimer">Speculative &mdash; these dates depend on earlier steps going a certain way, and are not committed deadlines.</p>
+      ${p.conditional_chain
+        .map(
+          (step) => `
+        <div class="chain-step">
+          <span class="step-date">${escapeHtml(formatChainDate(step.date))}</span>
+          <span>${escapeHtml(step.label)}${step.note ? ` &mdash; <span class="step-note">${escapeHtml(step.note)}</span>` : ""}</span>
+        </div>`
+        )
+        .join("")}
+    </div>`
+    : "";
+
+  const overlapHtml = p.overlap_with && p.overlap_with.length
+    ? `
+    <div class="overlap-box">
+      <h3>Overlaps with</h3>
+      <ul class="plain">
+        ${p.overlap_with
+          .map((oid) => {
+            const other = findProject(oid);
+            return `<li><a href="${projectHref(oid)}">${escapeHtml(other ? other.title : oid)}</a></li>`;
+          })
+          .join("")}
+      </ul>
+    </div>`
+    : "";
+
+  const questionsHtml = p.open_questions && p.open_questions.length
+    ? `
+    <div class="questions-box">
+      <h3>Open questions</h3>
+      <ul class="plain">${p.open_questions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul>
+    </div>`
+    : "";
+
+  const notesHtml = p.notes ? `<p>${escapeHtml(p.notes)}</p>` : "";
+
+  el.innerHTML = `
+    <div class="detail-header">
+      <h1>${escapeHtml(p.title)}</h1>
+      ${daysHtml}
+      <div class="detail-badges">
+        ${statusBadge(p.commitment_status)}
+        ${deadlineTag(p.deadline_type)}
+      </div>
+    </div>
+
+    <div class="action-box">
+      <span class="label">Next action</span>
+      <p>${escapeHtml(p.next_action)}</p>
+    </div>
+
+    <dl class="field-grid">${fieldRows}</dl>
+
+    ${chainHtml}
+    ${overlapHtml}
+    ${questionsHtml}
+    ${notesHtml}
+  `;
+
+  function formatChainDate(value) {
+    if (!value) return "";
+    const parts = value.split("-").map(Number);
+    if (parts.length === 3) return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    if (parts.length === 2) return new Date(parts[0], parts[1] - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    return value;
+  }
+})();
+</script>
+</body>
+</html>

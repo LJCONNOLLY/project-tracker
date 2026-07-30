@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open questions</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="crumbs"><a href="index.html">&larr; Submission Pipeline</a></nav>
+
+<h1>Open questions</h1>
+<p class="subtitle">Everything unresolved and blocking, in one place.</p>
+
+<div id="callout"></div>
+<div id="list"></div>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+(function () {
+  const data = window.TRACKER_DATA;
+
+  if (data.fall_crunch_note) {
+    document.getElementById("callout").innerHTML = `
+      <div class="callout">
+        <span class="label">Watch the fall crunch</span>
+        ${escapeHtml(data.fall_crunch_note)}
+      </div>`;
+  }
+
+  const withQuestions = projects().filter((p) => p.open_questions && p.open_questions.length);
+
+  const listEl = document.getElementById("list");
+  if (withQuestions.length === 0) {
+    listEl.innerHTML = "<p>No open questions recorded.</p>";
+    return;
+  }
+
+  listEl.innerHTML = withQuestions
+    .map(
+      (p) => `
+    <div class="oq-project">
+      <h3><a href="${projectHref(p.id)}">${escapeHtml(p.title)}</a></h3>
+      <ul class="plain">${p.open_questions.map((q) => `<li>${escapeHtml(q)}</li>`).join("")}</ul>
+    </div>`
+    )
+    .join("");
+})();
+</script>
+</body>
+</html>
