@@ -28,9 +28,9 @@
   document.title = p.title;
 
   const date = parseDeadline(p.next_deadline);
-  const daysHtml = date
-    ? `<div class="due-date" style="font-size:1.1rem;font-weight:700;">${escapeHtml(p.next_deadline_label)} &middot; ${formatDue(daysUntil(date))}</div>`
-    : `<div class="no-date">No date set &mdash; ${escapeHtml(p.next_deadline_label || "unconfirmed")}</div>`;
+  const dueHtml = date
+    ? `<div class="due-line">${escapeHtml(p.next_deadline_label)} <span class="days">&middot; ${formatDue(daysUntil(date))}</span></div>`
+    : `<div class="due-line" style="color:var(--muted);font-weight:600;">No date set &mdash; ${escapeHtml(p.next_deadline_label || "unconfirmed")}</div>`;
 
   const fieldRows = [
     ["Venue", p.venue],
@@ -88,7 +88,7 @@
   el.innerHTML = `
     <div class="detail-header">
       <h1>${escapeHtml(p.title)}</h1>
-      ${daysHtml}
+      ${dueHtml}
       <div class="detail-badges">
         ${statusBadge(p.commitment_status)}
         ${deadlineTag(p.deadline_type)}
