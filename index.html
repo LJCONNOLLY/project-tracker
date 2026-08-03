@@ -24,4 +24,135 @@
   <h2 id="timeline-heading">Timeline</h2>
   <div class="timeline" id="timeline"></div>
   <p class="timeline-legend">
-    <span><span class="dl-dot
+    <span><span class="dl-dot hard_external"></span>hard external deadline</span>
+    <span><span class="dl-dot self_imposed"></span>self-imposed target</span>
+  </p>
+</section>
+
+<p><a href="open-questions.html">&rarr; Open questions across all projects</a></p>
+
+<footer class="meta" id="footer"></footer>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+(function () {
+  const data = window.TRACKER_DATA;
+  document.getElementById("subtitle").textContent =
+    `Seven writing projects. Source updated ${data.source_updated}.`;
+  document.getElementById("footer").textContent =
+    `Generated from projects.json (source updated ${data.source_updated}). Extracted from ${data.extracted_from}.`;
+
+  const withDates = projects().map((p) => {
+    const date = parseDeadline(p.next_deadline);
+    return { p, date, days: date ? daysUntil(date) : null };
+  });
+
+  // ---- Due within 30 days ----
+
+  const soon = withDates
+    .filter((x) => x.date && x.days <= 30)
+    .sort((a, b) => a.date - b.date);
+
+  const soonEl = document.getElementById("soon-list");
+  if (soon.length === 0) {
+    soonEl.innerHTML = '<p class="empty-note">Nothing due in the next 30 days.</p>';
+  } else {
+    soonEl.innerHTML = soon
+      .map(
+        (x) => `
+      <div class="soon-card ${x.p.deadline_type || ""}">
+        <div class="title-row">
+          <a href="${projectHref(x.p.id)}">${escapeHtml(x.p.title)}</a>
+          <span class="due-date">${escapeHtml(x.p.next_deadline_label)} &middot; <span class="days">${formatDue(x.days)}</span></span>
+        </div>
+        <p class="next-action"><span class="label">Next</span>${escapeHtml(x.p.next_action)}</p>
+      </div>`
+      )
+      .join("");
+  }
+
+  // ---- Status board ----
+
+  const boardEl = document.getElementById("board");
+  boardEl.innerHTML = STATUS_ORDER.map((status) => {
+    const inStatus = withDates
+      .filter((x) => x.p.commitment_status === status)
+      .sort((a, b) => {
+        if (a.date && b.date) return a.date - b.date;
+        if (a.date) return -1;
+        if (b.date) return 1;
+        return a.p.title.localeCompare(b.p.title);
+      });
+
+    const cards = inStatus
+      .map((x) => {
+        const dueHtml = x.date
+          ? `<span class="due-date">${escapeHtml(x.p.next_deadline_label)} &middot; ${formatDue(x.days)}</span>`
+          : `<span class="due-date">No date set</span>`;
+        return `
+        <div class="board-card">
+          <a href="${projectHref(x.p.id)}">${escapeHtml(x.p.title)}</a>
+          ${dueHtml}
+          <p class="next-action">${escapeHtml(x.p.next_action)}</p>
+        </div>`;
+      })
+      .join("");
+
+    return `
+    <div class="board-col">
+      <div class="board-col-head">
+        ${statusBadge(status)}
+        <span class="count">${inStatus.length}</span>
+      </div>
+      ${cards || '<p class="empty-note">None</p>'}
+    </div>`;
+  }).join("");
+
+  // ---- Timeline ----
+
+  const [startStr, endStr] = data.month_strip_range;
+  const [sy, sm] = startStr.split("-").map(Number);
+  const [ey, em] = endStr.split("-").map(Number);
+  const months = [];
+  let y = sy, m = sm;
+  while (y < ey || (y === ey && m <= em)) {
+    months.push({ y, m });
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+
+  const startLabel = new Date(sy, sm - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+  const endLabel = new Date(ey, em - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+  document.getElementById("timeline-heading").textContent = `Timeline · ${startLabel} – ${endLabel}`;
+
+  const now = new Date();
+  const timelineEl = document.getElementById("timeline");
+  timelineEl.innerHTML = months
+    .map(({ y, m }) => {
+      const isCurrent = now.getFullYear() === y && now.getMonth() + 1 === m;
+      const inMonth = withDates
+        .filter((x) => x.date && x.date.getFullYear() === y && x.date.getMonth() + 1 === m)
+        .sort((a, b) => a.date - b.date);
+
+      const chips = inMonth
+        .map(
+          (x) => `
+        <a class="tl-chip" href="${projectHref(x.p.id)}">
+          <span class="dl-dot ${x.p.deadline_type || "unknown"}"></span>${escapeHtml(x.p.title)}
+        </a>`
+        )
+        .join("");
+
+      const label = new Date(y, m - 1, 1).toLocaleString("en-US", { month: "short", year: "numeric" });
+      return `
+      <div class="tl-row ${isCurrent ? "is-current" : ""}">
+        <span class="tl-month">${label}</span>
+        <div class="tl-items">${chips || '<span class="tl-empty">Nothing due</span>'}</div>
+      </div>`;
+    })
+    .join("");
+})();
+</script>
+</body>
+</html>
