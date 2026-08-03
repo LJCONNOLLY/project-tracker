@@ -8,6 +8,8 @@ const STATUS_LABELS = {
   awaiting_confirmation: "Awaiting confirmation",
 };
 
+const STATUS_ORDER = ["accepted", "proposing", "self_imposed_target", "awaiting_confirmation"];
+
 const DEADLINE_LABELS = {
   hard_external: "Hard external deadline",
   self_imposed: "Self-imposed",
@@ -54,13 +56,14 @@ function statusBadge(status) {
   return `<span class="badge status-${status}">${label}</span>`;
 }
 
+// Small dot + plain-text label instead of a heavy colored box, so it reads
+// as a secondary detail rather than competing with the status badge.
 function deadlineTag(type) {
   if (!type) {
-    return `<span class="deadline-tag deadline-unknown">? unconfirmed</span>`;
+    return `<span class="dl-label"><span class="dl-dot unknown"></span>Unconfirmed</span>`;
   }
   const label = DEADLINE_LABELS[type] || type;
-  const icon = type === "hard_external" ? "&#9679;" : "&#9678;"; // filled vs hollow circle
-  return `<span class="deadline-tag deadline-${type}">${icon} ${label}</span>`;
+  return `<span class="dl-label"><span class="dl-dot ${type}"></span>${label}</span>`;
 }
 
 function escapeHtml(str) {
